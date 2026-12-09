@@ -1,5 +1,5 @@
 ## Logs
-./logs
+logs/*
 
 ## ReCo output: keep plots and final guide counts
 /processed_Pergamon/**
