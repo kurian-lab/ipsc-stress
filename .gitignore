@@ -1,0 +1,9 @@
+## Logs
+./logs
+
+## ReCo output: keep plots and final guide counts
+/processed_Pergamon/**
+!/processed_Pergamon/**/
+!/processed_Pergamon/**/*.png
+!/processed_Pergamon/**/final_guidecounts.csv
+

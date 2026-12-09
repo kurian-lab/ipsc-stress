@@ -1,1 +1,61 @@
 # ipsc_stress
+
+
+### ReCo for read counting 
+
+https://github.com/KaulichLab/ReCo
+
+Cutadapt 2.8 and Bowtie2 2.3.0 
+
+```bash
+## ReCo enviroment
+conda create -n reco38 -c conda-forge pip
+conda activate reco38
+pip install git+https://github.com/MaWeffm/reco.git#egg=reco
+
+conda create -n reco_tools -c conda-forge -c bioconda \
+    python=3.6 cutadapt=2.8 bowtie2=2.3.0
+
+
+## Cutadapt and Bowtie2 enviroment
+conda activate reco_tools
+
+cutadapt --version
+bowtie2 --version
+
+conda activate reco38
+
+## Merge enviroments
+for tool in cutadapt bowtie2 bowtie2-build bowtie2-inspect; do
+
+cat > "$CONDA_PREFIX/bin/$tool" <<EOF
+#!/bin/bash
+exec "$CONDA_EXE" run --no-capture-output -n reco_tools $tool "\$@"
+EOF
+
+chmod +x "$CONDA_PREFIX/bin/$tool"
+
+done
+
+## Install ReCo requirements
+wget -O reco_requirements.txt https://raw.githubusercontent.com/KaulichLab/ReCo/refs/heads/master/requirements.txt
+
+python -m pip install -r reco_requirements.txt
+
+## Checks
+python --version
+cutadapt --version
+bowtie2 --version
+bowtie2-build --version
+python -c "import reco; print(reco.__version__)"
+python -m pip check
+```
+
+#### Get read counts
+
+Run Slurm job
+
+```bash
+sbatch reco_counts.sbatch
+```
+
