@@ -5,5 +5,5 @@
 /processed_Pergamon/**
 !/processed_Pergamon/**/
 !/processed_Pergamon/**/*.png
-!/processed_Pergamon/**/final_guidecounts.csv
+!/processed_Pergamon/**/*final_guidecounts.csv
 
