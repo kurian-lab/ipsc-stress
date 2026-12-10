@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -44,5 +45,71 @@ def merge_guidecounts(
     return output_file
 
 
+def annotate_alexandria_hgnc(
+    processed_dir=Path(__file__).resolve().parent / "processed_Alexandria",
+    mapping_file="/home/fuchs/agmisc/martinez/hgnc-mapper/hugo_to_hgnc.json",
+):
+    """Write HGNC-annotated copies of Alexandria summary tables.
+
+    Insert HGNC_ID after Gene (sgRNA summaries) or id (gene summaries).
+    Preserve original values and leave unmapped IDs blank. Return output paths.
+    """
+    with Path(mapping_file).open() as handle:
+        mapping = json.load(handle)
+    mapping = {symbol.strip().lower(): hgnc_id for symbol, hgnc_id in mapping.items()}
+
+    processed_dir = Path(processed_dir)
+    input_files = sorted(processed_dir.glob("*.txt"))
+    input_files = [path for path in input_files if not path.stem.endswith("_hgnc")]
+    if not input_files:
+        raise FileNotFoundError(f"No Alexandria summary tables found in {processed_dir}")
+
+    output_files = []
+    for input_file in input_files:
+        table = pd.read_csv(input_file, sep="\t", dtype=str, keep_default_na=False)
+        gene_column = "Gene" if "Gene" in table.columns else "id"
+        if gene_column not in table.columns:
+            raise ValueError(f"{input_file} has neither a Gene nor an id column")
+        hgnc_ids = table[gene_column].str.strip().str.lower().map(mapping).fillna("")
+        table.insert(table.columns.get_loc(gene_column) + 1, "HGNC_ID", hgnc_ids)
+        output_file = input_file.with_name(f"{input_file.stem}_hgnc{input_file.suffix}")
+        table.to_csv(output_file, sep="\t", index=False)
+        output_files.append(output_file)
+    return output_files
+
+
+def annotate_pergamon_hgnc(
+    input_dir=Path(__file__).resolve().parent / "essentiality_Pergamon",
+    mapping_file="/home/fuchs/agmisc/martinez/hgnc-mapper/hugo_to_hgnc.json",
+):
+    """Write HGNC-annotated PR and fold-change copies for T1, T2 and T3.
+
+    Insert HGNC_ID immediately after Gene or GENE. Preserve original values
+    and leave unmapped IDs blank. Return the six output paths.
+    """
+    with Path(mapping_file).open() as handle:
+        mapping = json.load(handle)
+    mapping = {symbol.strip().lower(): hgnc_id for symbol, hgnc_id in mapping.items()}
+
+    output_files = []
+    for timepoint in ("T1", "T2", "T3"):
+        case_dir = Path(input_dir) / f"lib_WT_{timepoint}"
+        for filename, gene_column in (("lib_WT_pr", "Gene"), ("lib_WT.foldchange", "GENE")):
+            input_file = case_dir / filename
+            table = pd.read_csv(input_file, sep="\t", dtype=str, keep_default_na=False)
+            if gene_column not in table.columns:
+                raise ValueError(f"{input_file} is missing the {gene_column} column")
+            hgnc_ids = table[gene_column].str.strip().str.lower().map(mapping).fillna("")
+            table.insert(table.columns.get_loc(gene_column) + 1, "HGNC_ID", hgnc_ids)
+            output_file = input_file.with_name(f"{input_file.stem}_hgnc{input_file.suffix}")
+            table.to_csv(output_file, sep="\t", index=False)
+            output_files.append(output_file)
+    return output_files
+
+
 if __name__ == "__main__":
     print(f"Wrote {merge_guidecounts()}")
+    for output_file in annotate_alexandria_hgnc():
+        print(f"Wrote {output_file}")
+    for output_file in annotate_pergamon_hgnc():
+        print(f"Wrote {output_file}")

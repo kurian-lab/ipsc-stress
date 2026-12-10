@@ -4,6 +4,7 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import seaborn as sns
 
@@ -45,7 +46,7 @@ def plot_gene_heatmap(
     )
     if means.empty:
         raise ValueError("No genes available to plot")
-    means = means.loc[means.mean(axis=1).sort_values(kind="stable").index]
+    means = means.loc[means.mean(axis=1).sort_values(kind="stable").index[::-1]]
 
     standalone = axis is None
     if standalone:
@@ -57,8 +58,15 @@ def plot_gene_heatmap(
         center=0,
         robust=True,
         yticklabels=len(means) <= 50,
-        cbar_kws={"label": "Mean log2 fold change (WT vs library)"},
+        cbar_kws={
+            "label": "Mean log2 fold change (WT vs library)",
+            "shrink": 0.5,
+            "aspect": 25,
+        },
     )
+    colorbar = axis.collections[-1].colorbar
+    colorbar.ax.tick_params(labelsize=8)
+    colorbar.ax.yaxis.label.set_size(8)
     axis.set_title("WT gene fold changes across timepoints")
     axis.set_xlabel("Timepoint")
     axis.set_ylabel(f"Genes (n={len(means):,}; ordered by mean fold change)")
@@ -86,6 +94,7 @@ def plot_correlation_heatmap(
         figure, axis = plt.subplots(figsize=(6, 5))
     sns.heatmap(
         correlations,
+        mask=np.tril(np.ones(correlations.shape, dtype=bool), k=-1),
         ax=axis,
         annot=True,
         fmt=".3f",
@@ -94,11 +103,18 @@ def plot_correlation_heatmap(
         vmax=1,
         center=0,
         square=True,
-        cbar_kws={"label": "Pearson correlation (r)"},
+        cbar_kws={"label": "Pearson correlation (r)", "shrink": 0.5, "aspect": 25},
     )
-    axis.set_title("Correlation of WT gene fold changes")
+    colorbar = axis.collections[-1].colorbar
+    colorbar.ax.tick_params(labelsize=8)
+    colorbar.ax.yaxis.label.set_size(8)
+    axis.set_title("Correlation of WT gene fold changes", pad=40)
     axis.set_xlabel("Timepoint")
     axis.set_ylabel("Timepoint")
+    axis.xaxis.tick_top()
+    axis.xaxis.set_label_position("top")
+    axis.yaxis.tick_right()
+    axis.yaxis.set_label_position("right")
     if standalone:
         figure.tight_layout()
         output_path = Path(output_path)
