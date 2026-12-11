@@ -107,8 +107,61 @@ def annotate_pergamon_hgnc(
     return output_files
 
 
+def merge_all_pergamon_guidecounts(
+    processed_dir=Path(__file__).resolve().parent / "processed_Pergamon",
+    library_file="/work/fuchs/agmisc/martinez/crispr_ipsc/Pergamon_reads.txt",
+    mapping_file="/home/fuchs/agmisc/martinez/hgnc-mapper/hugo_to_hgnc.json",
+    output_file=None,
+):
+    """Merge all sample raw counts and annotate genes with HGNC identifiers.
+
+    Retain the union of sample guides, fill missing counts with zero, and
+    leave unavailable gene annotations or HGNC IDs blank. Return the TSV path.
+    """
+    processed_dir = Path(processed_dir)
+    input_files = sorted(processed_dir.glob("*/*_final_guidecounts.csv"))
+    if not input_files:
+        raise FileNotFoundError(f"No final guide-count CSVs found in {processed_dir}")
+
+    sample_tables = []
+    for input_file in input_files:
+        sample = input_file.name[:-len("_final_guidecounts.csv")]
+        table = pd.read_csv(
+            input_file, usecols=["Guide", sample], dtype={"Guide": str},
+            keep_default_na=False,
+        ).set_index("Guide", verify_integrity=True)
+        table[sample] = pd.to_numeric(table[sample], errors="raise")
+        if table[sample].isna().any() or (table[sample] < 0).any() or (table[sample] % 1 != 0).any():
+            raise ValueError(f"{input_file}: raw counts must be nonnegative integers")
+        sample_tables.append(table)
+    counts = pd.concat(sample_tables, axis=1, join="outer", verify_integrity=True)
+    counts = counts.fillna(0).astype("int64").reset_index()
+
+    annotations = pd.read_csv(
+        library_file, sep="\t", usecols=["sgRNA", "gene"],
+        dtype=str, keep_default_na=False,
+    ).rename(columns={"sgRNA": "Guide", "gene": "Gene"})
+    counts = counts.merge(annotations, on="Guide", how="left", validate="one_to_one")
+    with Path(mapping_file).open() as handle:
+        mapping = json.load(handle)
+    mapping = {symbol.strip().lower(): hgnc_id for symbol, hgnc_id in mapping.items()}
+    counts["Gene"] = counts["Gene"].fillna("")
+    counts["HGNC_ID"] = counts["Gene"].str.strip().str.lower().map(mapping).fillna("")
+    sample_columns = [column for table in sample_tables for column in table.columns]
+    counts = counts[["Guide", "Gene", "HGNC_ID", *sample_columns]]
+
+    output_file = (
+        Path(output_file) if output_file is not None
+        else processed_dir / "all_guidecounts_hgnc.tsv"
+    )
+    output_file.parent.mkdir(parents=True, exist_ok=True)
+    counts.to_csv(output_file, sep="\t", index=False)
+    return output_file
+
+
 if __name__ == "__main__":
     print(f"Wrote {merge_guidecounts()}")
+    print(f"Wrote {merge_all_pergamon_guidecounts()}")
     for output_file in annotate_alexandria_hgnc():
         print(f"Wrote {output_file}")
     for output_file in annotate_pergamon_hgnc():
