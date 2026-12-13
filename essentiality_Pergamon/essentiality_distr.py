@@ -29,7 +29,7 @@ def plot_essentiality_distributions(
     non_essential_path="/home/fuchs/agmisc/martinez/bagel/NEGv1.txt",
     output_path=BASE / "output/essentiality_lfc_distributions.png",
 ) -> Path:
-    """Save gene-level KDE panels for each of T1, T2 and T3.
+    """Save gene-level KDE panels for each of T0, T1 and T2.
 
     Average the two replicates per guide, then average guides per gene.
     Match reference sets by gene symbol and normalize each KDE independently.
@@ -40,7 +40,7 @@ def plot_essentiality_distributions(
     )
     # Validate all distributions before creating the figure.
     distributions = []
-    for timepoint in ("T1", "T2", "T3"):
+    for timepoint in ("T0", "T1", "T2"):
         path = Path(input_dir) / f"lib_WT_{timepoint}" / "lib_WT.foldchange"
         replicate_columns = [f"WT_rep1_{timepoint}", f"WT_rep2_{timepoint}"]
         table = pd.read_csv(path, sep="\t", usecols=["GENE", *replicate_columns])
@@ -84,7 +84,7 @@ def plot_essentiality_distributions(
         axis.legend(frameon=False, fontsize=8)
         axis.spines["top"].set_visible(False)
         axis.spines["right"].set_visible(False)
-    figure.suptitle("Pergamon: essential vs nonessential genes — T1, T2, T3")
+    figure.suptitle("Pergamon: essential vs nonessential genes — T0, T1, T2")
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(output_path, dpi=150, bbox_inches="tight")

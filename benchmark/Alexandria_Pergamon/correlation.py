@@ -56,7 +56,7 @@ def plot_correlations(
     nonessentials = read_reference_ids(non_essential_path)
 
     comparisons = []
-    for timepoint in ("T1", "T2", "T3"):
+    for timepoint in ("T0", "T1", "T2"):
         path = Path(pergamon_dir) / f"lib_WT_{timepoint}" / "lib_WT_hgnc.foldchange"
         columns = [f"WT_rep1_{timepoint}", f"WT_rep2_{timepoint}"]
         pergamon = read_lfc_table(path, columns)

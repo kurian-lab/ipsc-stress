@@ -1,0 +1,15 @@
+Samples	Baseline	SA	CO	T1	T2	SA_T1	SA_T2
+WT_rep1_T0	1	0	0	0	0	0	0
+WT_rep2_T0	1	0	0	0	0	0	0
+WT_rep1_T1	1	0	0	1	0	0	0
+WT_rep2_T1	1	0	0	1	0	0	0
+WT_rep1_T2	1	0	0	0	1	0	0
+WT_rep2_T2	1	0	0	0	1	0	0
+SA_rep1_T0	1	1	0	0	0	0	0
+SA_rep2_T0	1	1	0	0	0	0	0
+SA_rep1_T1	1	1	0	1	0	1	0
+SA_rep2_T1	1	1	0	1	0	1	0
+SA_rep1_T2	1	1	0	0	1	0	1
+SA_rep2_T2	1	1	0	0	1	0	1
+CO_rep1_T0	1	0	1	0	0	0	0
+CO_rep2_T0	1	0	1	0	0	0	0

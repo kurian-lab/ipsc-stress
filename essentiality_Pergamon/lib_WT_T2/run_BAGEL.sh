@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BAGEL2: Pergamon library (control) vs WT_rep1 + WT_rep2 from T1
+# BAGEL2: Pergamon library (control) vs WT_rep1 + WT_rep2 from T2
 # Usage: bash run_BAGEL.sh counts_lib_wt.tsv outdir
 # Clone BAGEL in a parent folder: https://github.com/hart-lab/bagel 
 # Needs: python3 with numpy, pandas, scipy, scikit-learn, click

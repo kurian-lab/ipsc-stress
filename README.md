@@ -59,3 +59,9 @@ Run Slurm job
 sbatch reco_counts.sbatch
 ```
 
+### Pergamon timepoints
+
+The sample sheet and analysis use `T0`, `T1`, and `T2` (previously `T1`, `T2`, and `T3`, respectively). WT vs SA spans all three timepoints; comparisons involving CO stop at `T1` because the sample sheet lists no CO sample for `T2`.
+
+Run the DrugZ shell scripts with pandas 2 (verified with 2.0.3); the current upstream script fails with pandas 3.
+

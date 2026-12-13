@@ -27,7 +27,7 @@ def merge_guidecounts(
     ).rename(columns={"sgRNA": "Guide", "gene": "Gene"})
     counts = counts[["Guide", "Gene", "Pergamon_Lib"]]
 
-    for timepoint in (1, 2, 3):
+    for timepoint in (0, 1, 2):
         for replicate in (1, 2):
             sample = f"WT_rep{replicate}_T{timepoint}"
             sample_file = processed_dir / sample / f"{sample}_final_guidecounts.csv"
@@ -82,7 +82,7 @@ def annotate_pergamon_hgnc(
     input_dir=Path(__file__).resolve().parent / "essentiality_Pergamon",
     mapping_file="/home/fuchs/agmisc/martinez/hgnc-mapper/hugo_to_hgnc.json",
 ):
-    """Write HGNC-annotated PR and fold-change copies for T1, T2 and T3.
+    """Write HGNC-annotated PR and fold-change copies for T0, T1 and T2.
 
     Insert HGNC_ID immediately after Gene or GENE. Preserve original values
     and leave unmapped IDs blank. Return the six output paths.
@@ -92,7 +92,7 @@ def annotate_pergamon_hgnc(
     mapping = {symbol.strip().lower(): hgnc_id for symbol, hgnc_id in mapping.items()}
 
     output_files = []
-    for timepoint in ("T1", "T2", "T3"):
+    for timepoint in ("T0", "T1", "T2"):
         case_dir = Path(input_dir) / f"lib_WT_{timepoint}"
         for filename, gene_column in (("lib_WT_pr", "Gene"), ("lib_WT.foldchange", "GENE")):
             input_file = case_dir / filename

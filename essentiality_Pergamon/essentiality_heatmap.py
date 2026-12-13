@@ -10,16 +10,16 @@ import seaborn as sns
 
 
 def plot_gene_heatmap(
-    foldchange_path=Path(__file__).resolve().parent / "lib_WT_T1/lib_WT.foldchange",
+    foldchange_path=Path(__file__).resolve().parent / "lib_WT_T0/lib_WT.foldchange",
     output_path=Path(__file__).resolve().parent / "output/gene_foldchange_heatmap.png",
     axis=None,
 ) -> pd.DataFrame:
     """Average guides per gene and replicates per timepoint; save the heatmap.
 
-    Return the plotted matrix, with genes as rows and T1, T2, T3 as columns.
+    Return the plotted matrix, with genes as rows and T0, T1, T2 as columns.
     All genes are retained, ordered by their mean fold change across timepoints.
     """
-    timepoints = ("T1", "T2", "T3")
+    timepoints = ("T0", "T1", "T2")
     replicate_columns = [
         f"WT_rep{replicate}_{timepoint}"
         for timepoint in timepoints
@@ -85,7 +85,7 @@ def plot_correlation_heatmap(
     axis=None,
 ) -> pd.DataFrame:
     """Save Pearson correlations between timepoints across gene-level means."""
-    correlations = means[["T1", "T2", "T3"]].corr(method="pearson")
+    correlations = means[["T0", "T1", "T2"]].corr(method="pearson")
     if correlations.isna().any().any():
         raise ValueError("Correlations require at least two genes and nonconstant timepoints")
 
@@ -125,7 +125,7 @@ def plot_correlation_heatmap(
 
 
 def plot_combined_heatmaps(
-    foldchange_path=Path(__file__).resolve().parent / "lib_WT_T1/lib_WT.foldchange",
+    foldchange_path=Path(__file__).resolve().parent / "lib_WT_T0/lib_WT.foldchange",
     output_path=Path(__file__).resolve().parent / "output/gene_and_correlation_heatmaps.png",
 ) -> Path:
     """Save gene fold changes and timepoint correlations side by side."""
