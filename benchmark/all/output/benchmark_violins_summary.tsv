@@ -1,0 +1,13 @@
+Dataset	Source	Metric or column	Units	Entries	Exact zeros	Q1	Median	Q3
+Pergamon T0	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_T0/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	1	-1.93025	-0.7182499999999999	0.07937499999999997
+Pergamon T1	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_T1/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	1	-2.822875	-1.36175	-0.18937499999999996
+Pergamon T2	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_T2/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	0	-3.474875	-1.952	-0.63425
+Alexandria	/home/fuchs/agmisc/martinez/ipsc-stress/processed_Alexandria/iPSCs-SAXL_LFC.gene_summary.txt	neg|lfc	Log2 fold change	20995	0	-0.485755	0.16649	0.654415
+Naxerova et al. 2021	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/supp_gad.349048.121_Supplemental_Table_S1__CRISPR_Proliferation.csv	neg|lfc	Log2 fold change	18163	0	-0.13781	0.091319	0.33687500000000004
+Rosen et al. 2024 (NE)	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/41467_2024_53284_MOESM4_ESM_NE_MAGeCK.csv	NE_LFC	Log2 fold change	20112	0	-0.15832749999999998	0.006114	0.1748975
+Rosen et al. 2024 (DE)	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/41467_2024_53284_MOESM4_ESM_DE_MAGeCK.csv	DE_LFC	Log2 fold change	20108	0	-0.2695425	0.0208715	0.294145
+Rosen et al. 2024 (E6)	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/41467_2024_53284_MOESM4_ESM_E6_MAGeCK.csv	E6_LFC	Log2 fold change	20112	0	-0.37358749999999996	-0.013548	0.4022575
+Rosen et al. 2024 (E8)	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/41467_2024_53284_MOESM4_ESM_E8_MAGeCK.csv	E8_LFC	Log2 fold change	20113	0	-0.39204	-0.019753	0.43664
+She and Fair et al. 2023 (H1)	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/h1_hCRISPRI-v2.gene_summary.csv	neg|lfc	Log2 fold change	20528	15255	-1.721525	0.0	0.0
+She and Fair et al. 2023 (WTC11)	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/wtc11_hCRISPRI-v2.gene_summary.csv	neg|lfc	Log2 fold change	20528	14638	-2.235325	0.0	0.0
+DepMap Public 26Q3	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/ScreenGeneEffect_DepMap_mean_gene_effect.csv	mean_score	Mean gene-effect score	18434	0	-0.13499205221198998	-0.0330157651911264	0.03524199882542035

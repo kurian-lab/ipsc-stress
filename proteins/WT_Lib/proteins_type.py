@@ -122,7 +122,10 @@ def draw_distribution(axis, x, values, statuses, rng) -> None:
                      linewidths=0, zorder=4 if status == "Significant" else 3)
 
 
-def save_plots(summary: pd.DataFrame, distributions, output_dir: Path, fdr_threshold: float = DEFAULT_FDR) -> None:
+def save_plots(
+    summary: pd.DataFrame, distributions, output_dir: Path, fdr_threshold: float = DEFAULT_FDR,
+    *, group_column: str = "Protein type",
+) -> None:
     hit_column = f"FDR <= {fdr_threshold:g}"
     values = np.concatenate([values for values, _ in distributions.values()])
     if not values.size:
@@ -133,7 +136,7 @@ def save_plots(summary: pd.DataFrame, distributions, output_dir: Path, fdr_thres
         lower, upper = -1, 1
     for timepoint in TIMEPOINTS:
         data = summary.loc[summary["Timepoint"] == timepoint]
-        figure, axis = plt.subplots(figsize=(13, 6), constrained_layout=True)
+        figure, axis = plt.subplots(figsize=(max(13, len(data) * 1.4 + 2.5), 6), constrained_layout=True)
         rng = np.random.default_rng(42)
         try:
             x = np.arange(len(data))
@@ -143,9 +146,10 @@ def save_plots(summary: pd.DataFrame, distributions, output_dir: Path, fdr_thres
             axis.axhline(0, color="0.55", linestyle="--", linewidth=0.8, zorder=2)
             labels = []
             for i, row in enumerate(data.to_dict("records")):
-                protein_type = row["Protein type"].replace(" + ", " +\n")
+                group = row[group_column]
+                protein_type = group.replace(" + ", " +\n")
                 if available[i]:
-                    values, statuses = distributions[timepoint, row["Protein type"]]
+                    values, statuses = distributions[timepoint, group]
                     draw_distribution(axis, i, values, statuses, rng)
                     labels.append(
                         f"{protein_type}\nTotal: {len(values):,}\n"
@@ -159,7 +163,8 @@ def save_plots(summary: pd.DataFrame, distributions, output_dir: Path, fdr_thres
             axis.set_xlim(-0.5, len(x) - 0.5)
             axis.set_ylim(lower, upper)
             axis.set(
-                title=f"WT {timepoint}: fold-change distributions by protein type\nOne dot per matched gene in each category",
+                title=f"WT {timepoint}: fold-change distributions by {group_column.lower()}\n"
+                      "One dot per matched gene in each category",
                 ylabel="Mean gene log₂ fold change (WT / library)",
             )
             for spine in axis.spines.values():
@@ -172,7 +177,8 @@ def save_plots(summary: pd.DataFrame, distributions, output_dir: Path, fdr_thres
                 if status != "Unavailable" or data["FDR unavailable"].any()
             ]
             axis.legend(handles=handles, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1))
-            figure.savefig(output_dir / f"WT_{timepoint}_protein_type_foldchange.png", dpi=150)
+            group_slug = group_column.lower().replace(" ", "_")
+            figure.savefig(output_dir / f"WT_{timepoint}_{group_slug}_foldchange.png", dpi=150)
         finally:
             plt.close(figure)
 
