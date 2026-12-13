@@ -14,6 +14,7 @@ import pandas as pd
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent))
 from WT_Lib.proteins_type import load_protein_types
+from comparison_labels import draw_hit_labels, top_hit_indices
 
 LIST_DIR = Path("/work/fuchs/agmisc/martinez/crispr_ipsc/lists")
 
@@ -82,6 +83,8 @@ def annotate(input_dir: Path, mapping_path: Path, groups, cutoff: float) -> pd.D
 def plot_comparisons(proteins: pd.DataFrame, groups, cutoff: float, output_path: Path) -> None:
     figure, axis = plt.subplots(figsize=(14, 7), constrained_layout=True)
     rng = np.random.default_rng(42)
+    label_indices = top_hit_indices(proteins, LFC, FDR)
+    label_anchors = {}
     try:
         axis.set_axisbelow(True)
         axis.grid(axis="y", color="#e4e9ec")
@@ -103,6 +106,13 @@ def plot_comparisons(proteins: pd.DataFrame, groups, cutoff: float, output_path:
                     continue
 
                 x = offset + rng.uniform(-0.10, 0.10, len(data))
+                label_mask = data.index.isin(label_indices)
+                if label_mask.any():
+                    labels = data.loc[label_mask, [LFC, "GENE"]]
+                    label_anchors.setdefault(i, []).extend(
+                        (position, y, gene, color)
+                        for position, (y, gene) in zip(x[label_mask], labels.itertuples(index=False, name=None))
+                    )
                 for status in ("Not significant", "Ambiguous", "Unavailable", "Significant"):
                     mask = data["FDR status"] == status
                     hit = status == "Significant"
@@ -116,6 +126,7 @@ def plot_comparisons(proteins: pd.DataFrame, groups, cutoff: float, output_path:
                         zorder=4 if hit else 3,
                     )
 
+        draw_hit_labels(axis, label_anchors)
         axis.set_xticks(np.arange(len(groups)))
         axis.set_xticklabels([label.replace(" + ", " +\n") for label in groups], fontsize=9)
         axis.tick_params(axis="x", pad=29)
