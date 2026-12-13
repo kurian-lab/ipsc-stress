@@ -1,0 +1,19 @@
+Timepoint	Protein type	Matched genes	FDR <= 0.1	FDR ambiguous	FDR unavailable	Mean log2 fold change	Median log2 fold change	Status
+T0	Translation factors + regulators	75	46	0	0	-3.2014166666666664	-3.5759999999999996	Available
+T0	ZNFs	34	9	0	0	-1.714029411764706	-1.118625	Available
+T0	RAPs	3554	990	11	0	-1.8541928812605513	-1.423	Available
+T0	RBPs	3061	1022	10	0	-2.112164747359251	-1.692	Available
+T0	C proteins	8	2	0	0	-1.1083749999999999	-0.7813749999999999	Available
+T0	mRNA stability factors	675	269	3	0	-2.467998209876543	-2.14225	Available
+T1	Translation factors + regulators	75	44	0	0	-3.8306200000000006	-4.432	Available
+T1	ZNFs	34	8	0	0	-1.9878014705882354	-1.2457500000000001	Available
+T1	RAPs	3554	1054	11	0	-2.526118305664978	-2.264375	Available
+T1	RBPs	3061	1083	10	0	-2.827090615811826	-2.7889999999999997	Available
+T1	C proteins	8	1	0	0	-1.2455312500000002	-0.51375	Available
+T1	mRNA stability factors	675	276	3	0	-3.151717530864197	-3.1157500000000002	Available
+T2	Translation factors + regulators	75	49	0	0	-4.51624	-5.486750000000001	Available
+T2	ZNFs	34	7	0	0	-2.1335367647058825	-1.65175	Available
+T2	RAPs	3554	1124	11	0	-3.0158720573063214	-2.959875	Available
+T2	RBPs	3061	1147	10	0	-3.309749918327344	-3.37675	Available
+T2	C proteins	8	1	0	0	-2.027	-1.8318750000000001	Available
+T2	mRNA stability factors	675	286	3	0	-3.6099688271604937	-3.86	Available
