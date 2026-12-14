@@ -6,6 +6,7 @@ logs/*
 !/processed_Pergamon/**/
 !/processed_Pergamon/**/*.png
 !/processed_Pergamon/**/*final_guidecounts.csv
+!/processed_Pergamon/*.tsv
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
