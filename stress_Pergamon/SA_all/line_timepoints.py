@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot SA gene trajectories as log₂ changes from each replicate's T0."""
+"""Plot SA gene trajectories as log₂ changes from each replicate's pulse_1."""
 
 import argparse
 from itertools import combinations
@@ -13,7 +13,8 @@ import pandas as pd
 BASE = Path(__file__).resolve().parent
 COUNTS_PATH = BASE.parents[1] / "processed_Pergamon" / "all_guidecounts_hgnc.tsv"
 OUTPUT_PATH = BASE / "output" / "SA_gene_trajectories.png"
-TIMEPOINTS = ("T0", "T1", "T2")
+TIMEPOINTS = ("pulse_1", "pulse_2", "end_point")
+TIMEPOINT_LABELS = {"pulse_1": "pulse_1", "pulse_2": "pulse_2", "end_point": "end_point"}
 REPLICATES = (1, 2)
 MIN_BASELINE_READS = 50
 PSEUDOCOUNT_CPM = 1.0
@@ -34,12 +35,12 @@ def load_trajectories(counts_path: Path):
     if (library_sizes <= 0).any():
         raise ValueError(f"{counts_path}: every SA sample must have a positive library size")
     log_cpm = np.log2(gene_counts.div(library_sizes, axis=1) * 1_000_000 + PSEUDOCOUNT_CPM)
-    baseline = gene_counts[[f"SA_rep{rep}_T0" for rep in REPLICATES]]
+    baseline = gene_counts[[f"SA_rep{rep}_pulse_1" for rep in REPLICATES]]
     trajectories = {}
     for rep in REPLICATES:
         levels = log_cpm[[f"SA_rep{rep}_{time}" for time in TIMEPOINTS]].copy()
         levels.columns = list(TIMEPOINTS)
-        trajectories[rep] = levels.sub(levels["T0"], axis=0)
+        trajectories[rep] = levels.sub(levels["pulse_1"], axis=0)
     return trajectories, baseline
 
 
@@ -77,19 +78,22 @@ def plot_trajectories(trajectories, baseline, genes, output_path: Path, hits=Non
             axis.axhline(0, color="0.6", linestyle="--", linewidth=0.8, zorder=0)
             title = gene
             if baseline.loc[gene].min() < MIN_BASELINE_READS:
-                title += " (low T0 reads)"
+                title += " (low pulse_1 reads)"
             if hits is not None:
                 hit = hits.loc[gene]
-                title += f"\n{hit['comparison']}: FDR {hit['FDR']:.3g}"
+                comparison = " vs ".join(
+                    TIMEPOINT_LABELS.get(time, time) for time in hit["comparison"].split(" vs ")
+                )
+                title += f"\n{comparison}: FDR {hit['FDR']:.3g}"
             axis.set_title(title)
             axis.set_xticks(list(x))
-            axis.set_xticklabels(TIMEPOINTS)
+            axis.set_xticklabels([TIMEPOINT_LABELS[time] for time in TIMEPOINTS])
         for axis in list(grid.flat)[len(genes):]:
             axis.set_visible(False)
         grid[0, 0].legend(frameon=False, fontsize=8)
-        figure.suptitle("SA gene trajectories: log₂ change in CPM + 1 relative to T0")
+        figure.suptitle("SA gene trajectories: log₂ change in CPM + 1 relative to pulse_1")
         for row in grid:
-            row[0].set_ylabel("Log₂ change vs T0")
+            row[0].set_ylabel("Log₂ change vs pulse_1")
         output_path.parent.mkdir(parents=True, exist_ok=True)
         figure.savefig(output_path, dpi=150)
     finally:

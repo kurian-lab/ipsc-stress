@@ -76,7 +76,7 @@ def load_bagel_tables(
 
 
 def load_guide_points(
-    path: Path, genes: set[str], timepoint: str = "T0"
+    path: Path, genes: set[str], timepoint: str = "pulse_1"
 ) -> pd.DataFrame:
     """Take the first two guides, averaging replicates for the given timepoint."""
     replicate_columns = [f"WT_rep1_{timepoint}", f"WT_rep2_{timepoint}"]
@@ -283,6 +283,9 @@ def plot_guide_concordance(
     ]
     axis.legend(handles=legend_handles, loc="upper left", frameon=False, fontsize=8)
 
+TIMEPOINT_LABELS = {"pulse_1": "pulse_1", "pulse_2": "pulse_2", "end_point": "end_point"}
+
+
 def create_plot(
     input_dir: Path,
     essential_path: Path,
@@ -290,7 +293,7 @@ def create_plot(
     output_path: Path,
     lists_output_dir: Path,
 ) -> None:
-    """Plot T0, T1 and T2 as rows and save gene lists for each timepoint."""
+    """Plot pulse_1, pulse_2 and end_point as rows and save per-timepoint lists."""
     essential_genes = read_reference_genes(essential_path)
     non_essential_genes = read_reference_genes(non_essential_path)
     lists_output_dir.mkdir(parents=True, exist_ok=True)
@@ -298,7 +301,7 @@ def create_plot(
     figure, axes = plt.subplots(3, 2, figsize=(16, 18), dpi=150)
     figure.subplots_adjust(top=0.94, hspace=0.45, wspace=0.35)
 
-    for row, timepoint in enumerate(("T0", "T1", "T2")):
+    for row, timepoint in enumerate(("pulse_1", "pulse_2", "end_point")):
         case_dir = input_dir / f"lib_WT_{timepoint}"
         table = load_bagel_tables(case_dir / "lib_WT_bf", case_dir / "lib_WT_pr")
         points = load_guide_points(
@@ -314,17 +317,17 @@ def create_plot(
         fdr_count = plot_ranked_bf(axis_a, table, essential_genes, non_essential_genes)
         plot_guide_concordance(axis_b, points, table)
         axis_a.set_title(
-            f"{timepoint} — Ranked Bayes factors\n"
+            f"{TIMEPOINT_LABELS[timepoint]} — Ranked Bayes factors\n"
             f"{fdr_count:,} FDR hits / {len(table):,} genes",
             loc="left", fontsize=10,
         )
-        axis_b.set_title(f"{timepoint} — Guide concordance", loc="left", fontsize=10)
+        axis_b.set_title(f"{TIMEPOINT_LABELS[timepoint]} — Guide concordance", loc="left", fontsize=10)
         for axis in (axis_a, axis_b):
             axis.spines["top"].set_visible(False)
             axis.spines["right"].set_visible(False)
 
     figure.suptitle(
-        "BAGEL2: depleted genes in WT vs Pergamon library — T0, T1, T2\n"
+        "BAGEL2: depleted genes in WT vs Pergamon library — pulse_1, pulse_2, end_point\n"
         f"FDR <= {FDR_THRESHOLD:.2f} | controls excluded",
         fontsize=12,
         fontweight="bold",
@@ -338,11 +341,11 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--input-dir", type=Path, default=base,
-        help="Directory containing lib_WT_T0, lib_WT_T1 and lib_WT_T2",
+        help="Directory containing lib_WT_pulse_1, lib_WT_pulse_2 and lib_WT_end_point",
     )
     parser.add_argument("--essential", type=Path, default= "/home/fuchs/agmisc/martinez/bagel/CEGv2.txt")
     parser.add_argument("--non-essential", type=Path, default= "/home/fuchs/agmisc/martinez/bagel/NEGv1.txt")
-    parser.add_argument("--output", type=Path, default=base / "output/bagel_hit_fdr_T0_T1_T2.png")
+    parser.add_argument("--output", type=Path, default=base / "output/bagel_hit_fdr_pulse_1_pulse_2_end_point.png")
     parser.add_argument("--lists-output-dir", type=Path, default=base / "output")
     return parser.parse_args()
 

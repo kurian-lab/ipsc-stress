@@ -10,7 +10,7 @@ import pandas as pd
 import seaborn as sns
 
 from correlation import TIMEPOINTS
-from violin import BASE, BENCHMARK_DIR, PROJECT_DIR, external_sources
+from violin import BASE, BENCHMARK_DIR, PROJECT_DIR, TIMEPOINT_LABELS, external_sources
 
 
 OUTPUT_DIR = BASE / "output" / "depletion"
@@ -97,6 +97,7 @@ def plot_summary(summary: pd.DataFrame, output_path: Path, cutoff: float) -> Non
         )):
             for i, j in zip(*np.where(values.isna().to_numpy())):
                 axis.text(j + 0.5, i + 0.5, "N/A", ha="center", va="center", color="0.4")
+            axis.set_xticklabels([TIMEPOINT_LABELS[timepoint] for timepoint in TIMEPOINTS])
             axis.set(title=title, xlabel="Pergamon timepoint", ylabel="")
             axis.tick_params(axis="y", labelrotation=0)
         axes[1].tick_params(axis="y", left=False, labelleft=False)

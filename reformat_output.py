@@ -27,9 +27,9 @@ def merge_guidecounts(
     ).rename(columns={"sgRNA": "Guide", "gene": "Gene"})
     counts = counts[["Guide", "Gene", "Pergamon_Lib"]]
 
-    for timepoint in (0, 1, 2):
+    for timepoint in ("pulse_1", "pulse_2", "end_point"):
         for replicate in (1, 2):
-            sample = f"WT_rep{replicate}_T{timepoint}"
+            sample = f"WT_rep{replicate}_{timepoint}"
             sample_file = processed_dir / sample / f"{sample}_final_guidecounts.csv"
             sample_counts = pd.read_csv(
                 sample_file, usecols=["Guide", sample], dtype={"Guide": str}
@@ -82,7 +82,7 @@ def annotate_pergamon_hgnc(
     input_dir=Path(__file__).resolve().parent / "essentiality_Pergamon",
     mapping_file="/home/fuchs/agmisc/martinez/hgnc-mapper/hugo_to_hgnc.json",
 ):
-    """Write HGNC-annotated PR and fold-change copies for T0, T1 and T2.
+    """Write HGNC-annotated PR and fold-change copies for pulse_1, pulse_2 and end_point.
 
     Insert HGNC_ID immediately after Gene or GENE. Preserve original values
     and leave unmapped IDs blank. Return the six output paths.
@@ -92,7 +92,7 @@ def annotate_pergamon_hgnc(
     mapping = {symbol.strip().lower(): hgnc_id for symbol, hgnc_id in mapping.items()}
 
     output_files = []
-    for timepoint in ("T0", "T1", "T2"):
+    for timepoint in ("pulse_1", "pulse_2", "end_point"):
         case_dir = Path(input_dir) / f"lib_WT_{timepoint}"
         for filename, gene_column in (("lib_WT_pr", "Gene"), ("lib_WT.foldchange", "GENE")):
             input_file = case_dir / filename
@@ -118,8 +118,16 @@ def merge_all_pergamon_guidecounts(
     Retain the union of sample guides, fill missing counts with zero, and
     leave unavailable gene annotations or HGNC IDs blank. Return the TSV path.
     """
+    def sample_sort_key(path):
+        sample = path.name[:-len("_final_guidecounts.csv")]
+        for order, timepoint in enumerate(("pulse_1", "pulse_2", "end_point")):
+            suffix = f"_{timepoint}"
+            if sample.endswith(suffix):
+                return sample[:-len(suffix)], order
+        return sample, 3
+
     processed_dir = Path(processed_dir)
-    input_files = sorted(processed_dir.glob("*/*_final_guidecounts.csv"))
+    input_files = sorted(processed_dir.glob("*/*_final_guidecounts.csv"), key=sample_sort_key)
     if not input_files:
         raise FileNotFoundError(f"No final guide-count CSVs found in {processed_dir}")
 

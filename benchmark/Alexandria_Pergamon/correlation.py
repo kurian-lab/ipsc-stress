@@ -10,6 +10,7 @@ import pandas as pd
 import seaborn as sns
 
 
+TIMEPOINT_LABELS = {"pulse_1": "pulse_1", "pulse_2": "pulse_2", "end_point": "end_point"}
 BASE = Path(__file__).resolve().parent
 PROJECT = BASE.parent.parent
 COLORS = {
@@ -56,7 +57,7 @@ def plot_correlations(
     nonessentials = read_reference_ids(non_essential_path)
 
     comparisons = []
-    for timepoint in ("T0", "T1", "T2"):
+    for timepoint in ("pulse_1", "pulse_2", "end_point"):
         path = Path(pergamon_dir) / f"lib_WT_{timepoint}" / "lib_WT_hgnc.foldchange"
         columns = [f"WT_rep1_{timepoint}", f"WT_rep2_{timepoint}"]
         pergamon = read_lfc_table(path, columns)
@@ -64,13 +65,13 @@ def plot_correlations(
         pergamon = pergamon.groupby("HGNC_ID")["Pergamon"].mean()
         shared = alexandria.to_frame().join(pergamon, how="inner")
         if len(shared) < 3 or (shared.nunique() < 2).any():
-            raise ValueError(f"{timepoint}: insufficient shared, variable gene fold changes")
+            raise ValueError(f"{TIMEPOINT_LABELS[timepoint]}: insufficient shared, variable gene fold changes")
         shared["Category"] = "Other genes"
         shared.loc[shared.index.isin(nonessentials), "Category"] = "Non-essential genes"
         shared.loc[shared.index.isin(essentials), "Category"] = "Essential genes"
         correlation = shared["Alexandria"].corr(shared["Pergamon"], method="pearson")
         comparisons.append((timepoint, shared, correlation))
-        print(f"{timepoint}: {len(shared):,} shared HGNC IDs; Pearson r = {correlation:.3f}")
+        print(f"{TIMEPOINT_LABELS[timepoint]}: {len(shared):,} shared HGNC IDs; Pearson r = {correlation:.3f}")
 
     minimum = min(frame[["Alexandria", "Pergamon"]].min().min() for _, frame, _ in comparisons)
     maximum = max(frame[["Alexandria", "Pergamon"]].max().max() for _, frame, _ in comparisons)
@@ -99,9 +100,9 @@ def plot_correlations(
         axis.axvline(0, color="grey", linestyle="--", linewidth=0.7)
         axis.plot(limits, limits, color="grey", linestyle="--", linewidth=0.7)
         axis.set(xlim=limits, ylim=limits, aspect="equal")
-        axis.set_title(f"Alexandria vs Pergamon {timepoint}")
+        axis.set_title(f"Alexandria vs Pergamon {TIMEPOINT_LABELS[timepoint]}")
         axis.set_xlabel("Alexandria (log2 fold change)")
-        axis.set_ylabel(f"Pergamon {timepoint} (log2 fold change)")
+        axis.set_ylabel(f"Pergamon {TIMEPOINT_LABELS[timepoint]} (log2 fold change)")
         reference_count = int(shared.index.isin(essentials).sum())
         axis.text(
             0.04, 0.96,

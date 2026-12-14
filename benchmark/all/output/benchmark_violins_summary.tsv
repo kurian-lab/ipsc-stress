@@ -1,7 +1,7 @@
 Dataset	Source	Metric or column	Units	Entries	Exact zeros	Q1	Median	Q3
-Pergamon T0	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_T0/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	1	-1.93025	-0.7182499999999999	0.07937499999999997
-Pergamon T1	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_T1/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	1	-2.822875	-1.36175	-0.18937499999999996
-Pergamon T2	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_T2/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	0	-3.474875	-1.952	-0.63425
+Pergamon pulse_1	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_pulse_1/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	1	-1.93025	-0.7182499999999999	0.07937499999999997
+Pergamon pulse_2	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_pulse_2/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	1	-2.822875	-1.36175	-0.18937499999999996
+Pergamon end_point	/home/fuchs/agmisc/martinez/ipsc-stress/essentiality_Pergamon/lib_WT_end_point/lib_WT.foldchange	Mean guide and replicate log2 fold change	Log2 fold change	20259	0	-3.474875	-1.952	-0.63425
 Alexandria	/home/fuchs/agmisc/martinez/ipsc-stress/processed_Alexandria/iPSCs-SAXL_LFC.gene_summary.txt	neg|lfc	Log2 fold change	20995	0	-0.485755	0.16649	0.654415
 Naxerova et al. 2021	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/supp_gad.349048.121_Supplemental_Table_S1__CRISPR_Proliferation.csv	neg|lfc	Log2 fold change	18163	0	-0.13781	0.091319	0.33687500000000004
 Rosen et al. 2024 (NE)	/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark/41467_2024_53284_MOESM4_ESM_NE_MAGeCK.csv	NE_LFC	Log2 fold change	20112	0	-0.15832749999999998	0.006114	0.1748975

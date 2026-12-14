@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare each external benchmark with Pergamon WT T0, T1, and T2."""
+"""Compare external benchmarks with Pergamon WT pulse_1, pulse_2, end_point."""
 
 import argparse
 from pathlib import Path
@@ -9,10 +9,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from violin import BASE, BENCHMARK_DIR, PROJECT_DIR, STUDY_COLORS, external_sources
+from violin import BASE, BENCHMARK_DIR, PROJECT_DIR, STUDY_COLORS, TIMEPOINT_LABELS, external_sources
 
 
-TIMEPOINTS = ("T0", "T1", "T2")
+TIMEPOINTS = ("pulse_1", "pulse_2", "end_point")
 OUTPUT_DIR = BASE / "output" / "correlations"
 
 
@@ -55,7 +55,7 @@ def plot_comparison(benchmark, pergamon, dataset: str, study: str, output_path: 
             axis.axvline(0, color="0.55", linestyle="--", linewidth=0.8, zorder=1)
             axis.scatter(matched["Benchmark"], matched["Pergamon"], color=STUDY_COLORS[study],
                          s=6, alpha=0.20, linewidths=0, rasterized=True, zorder=2)
-            axis.set_title(f"Pergamon {timepoint}")
+            axis.set_title(f"Pergamon {TIMEPOINT_LABELS[timepoint]}")
             axis.set_xlabel(f"Benchmark ({benchmark_units})")
             correlation = f"{r:.3f}" if np.isfinite(r) else "N/A"
             axis.text(0.04, 0.96, f"Pearson r = {correlation}\nMatched genes: {len(matched):,}",

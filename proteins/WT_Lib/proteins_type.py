@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Plot distributions of gene log₂ fold changes by protein type for WT T0–T2."""
+"""Plot gene log₂ fold changes by protein type for WT pulse_1, pulse_2, and end_point."""
 
 import argparse
 from pathlib import Path
+import sys
 import warnings
 
 import matplotlib.pyplot as plt
@@ -12,6 +13,10 @@ import numpy as np
 import pandas as pd
 
 
+BASE = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE.parent))
+from comparison_labels import timepoint_label
+
 PROTEIN_TYPE_FILES = {
     "Translation factors + regulators": "lists_Translationfactors+regulators.csv",
     "ZNFs": "lists_ZNFs.csv",
@@ -20,10 +25,9 @@ PROTEIN_TYPE_FILES = {
     "C proteins": "lists_Cproteins.csv",
     "mRNA stability factors": "lists_mRNAstabilityfactors.csv",
 }
-BASE = Path(__file__).resolve().parent
 LIST_DIR = Path("/work/fuchs/agmisc/martinez/crispr_ipsc/lists")
 
-TIMEPOINTS = ("T0", "T1", "T2")
+TIMEPOINTS = ("pulse_1", "pulse_2", "end_point")
 DEFAULT_FDR = 0.1
 DOT_STYLES = (
     ("Significant", "#e41a1c", "BAGEL FDR ≤ {cutoff:g}"),
@@ -163,7 +167,7 @@ def save_plots(
             axis.set_xlim(-0.5, len(x) - 0.5)
             axis.set_ylim(lower, upper)
             axis.set(
-                title=f"WT {timepoint}: fold-change distributions by {group_column.lower()}\n"
+                title=f"WT {timepoint_label(timepoint)}: fold-change distributions by {group_column.lower()}\n"
                       "One dot per matched gene in each category",
                 ylabel="Mean gene log₂ fold change (WT / library)",
             )
@@ -187,7 +191,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list-dir", type=Path, default=LIST_DIR)
     parser.add_argument("--foldchange-dir", type=Path,
-                        help="Directory containing lib_WT_T0, lib_WT_T1, and lib_WT_T2 (default: locate essentiality_Pergamon)")
+                        help="Directory containing pulse_1 (lib_WT_pulse_1), pulse_2 (lib_WT_pulse_2), and end_point (lib_WT_end_point) data (default: locate essentiality_Pergamon)")
     parser.add_argument("--output-dir", type=Path, default=BASE / "output")
     parser.add_argument("--fdr", type=float, default=DEFAULT_FDR,
                         help="BAGEL FDR cutoff for highlighted genes")

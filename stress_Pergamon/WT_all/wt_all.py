@@ -10,7 +10,8 @@ import pandas as pd
 
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "output"
-COMPARISONS = (("T1", "T0"), ("T2", "T0"), ("T2", "T1"))
+COMPARISONS = (("pulse_2", "pulse_1"), ("end_point", "pulse_1"), ("end_point", "pulse_2"))
+TIMEPOINT_LABELS = {"pulse_1": "pulse_1", "pulse_2": "pulse_2", "end_point": "end_point"}
 
 
 def load_comparison(input_dir: Path, later: str, earlier: str) -> pd.DataFrame:
@@ -64,7 +65,10 @@ def plot_volcano(
             axis.scatter(
                 table.loc[hits, "Mean LFC"], y[hits],
                 s=28, color=color, alpha=0.9, linewidths=0, zorder=3,
-                label=f"{later} vs {earlier} ({hits.sum():,} hits)",
+                label=(
+                    f"{TIMEPOINT_LABELS[later]} vs {TIMEPOINT_LABELS[earlier]} "
+                    f"({hits.sum():,} hits)"
+                ),
             )
             for depletion in (True, False):
                 direction = (table["normZ"] < 0) == depletion

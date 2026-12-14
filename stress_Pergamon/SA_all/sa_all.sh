@@ -23,6 +23,6 @@ compare() {
         -x "SA_rep1_${later},SA_rep2_${later}"
 }
 
-compare T0 T1
-compare T0 T2
-compare T1 T2
+compare pulse_1 pulse_2
+compare pulse_1 end_point
+compare pulse_2 end_point

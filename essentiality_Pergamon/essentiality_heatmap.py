@@ -9,17 +9,20 @@ import pandas as pd
 import seaborn as sns
 
 
+TIMEPOINT_LABELS = {"pulse_1": "pulse_1", "pulse_2": "pulse_2", "end_point": "end_point"}
+
+
 def plot_gene_heatmap(
-    foldchange_path=Path(__file__).resolve().parent / "lib_WT_T0/lib_WT.foldchange",
+    foldchange_path=Path(__file__).resolve().parent / "lib_WT_pulse_1/lib_WT.foldchange",
     output_path=Path(__file__).resolve().parent / "output/gene_foldchange_heatmap.png",
     axis=None,
 ) -> pd.DataFrame:
     """Average guides per gene and replicates per timepoint; save the heatmap.
 
-    Return the plotted matrix, with genes as rows and T0, T1, T2 as columns.
+    Return the matrix with pulse_1, pulse_2 and end_point columns.
     All genes are retained, ordered by their mean fold change across timepoints.
     """
-    timepoints = ("T0", "T1", "T2")
+    timepoints = ("pulse_1", "pulse_2", "end_point")
     replicate_columns = [
         f"WT_rep{replicate}_{timepoint}"
         for timepoint in timepoints
@@ -57,6 +60,7 @@ def plot_gene_heatmap(
         cmap="vlag",
         center=0,
         robust=True,
+        xticklabels=[TIMEPOINT_LABELS[column] for column in means.columns],
         yticklabels=len(means) <= 50,
         cbar_kws={
             "label": "Mean log2 fold change (WT vs library)",
@@ -85,7 +89,7 @@ def plot_correlation_heatmap(
     axis=None,
 ) -> pd.DataFrame:
     """Save Pearson correlations between timepoints across gene-level means."""
-    correlations = means[["T0", "T1", "T2"]].corr(method="pearson")
+    correlations = means[["pulse_1", "pulse_2", "end_point"]].corr(method="pearson")
     if correlations.isna().any().any():
         raise ValueError("Correlations require at least two genes and nonconstant timepoints")
 
@@ -97,6 +101,8 @@ def plot_correlation_heatmap(
         mask=np.tril(np.ones(correlations.shape, dtype=bool), k=-1),
         ax=axis,
         annot=True,
+        xticklabels=[TIMEPOINT_LABELS[column] for column in correlations.columns],
+        yticklabels=[TIMEPOINT_LABELS[index] for index in correlations.index],
         fmt=".3f",
         cmap="vlag",
         vmin=-1,
@@ -125,7 +131,7 @@ def plot_correlation_heatmap(
 
 
 def plot_combined_heatmaps(
-    foldchange_path=Path(__file__).resolve().parent / "lib_WT_T0/lib_WT.foldchange",
+    foldchange_path=Path(__file__).resolve().parent / "lib_WT_pulse_1/lib_WT.foldchange",
     output_path=Path(__file__).resolve().parent / "output/gene_and_correlation_heatmaps.png",
 ) -> Path:
     """Save gene fold changes and timepoint correlations side by side."""

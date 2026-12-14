@@ -1,4 +1,12 @@
-"""Select and annotate the strongest hits in protein comparison plots."""
+"""Format timepoint labels and annotate the strongest hits in protein comparison plots."""
+
+
+TIMEPOINT_LABELS = {"pulse_1": "pulse_1", "pulse_2": "pulse_2", "end_point": "end_point"}
+
+
+def timepoint_label(timepoint):
+    """Return the display label for a canonical timepoint identifier."""
+    return TIMEPOINT_LABELS[timepoint]
 
 
 def top_hit_indices(proteins, foldchange_column, fdr_column):

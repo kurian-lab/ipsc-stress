@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 
+TIMEPOINT_LABELS = {"pulse_1": "pulse_1", "pulse_2": "pulse_2", "end_point": "end_point"}
 BASE = Path(__file__).resolve().parent
 PROJECT_DIR = BASE.parents[1]
 BENCHMARK_DIR = Path("/work/fuchs/agmisc/martinez/crispr_ipsc/crispr_benchmark")
@@ -56,13 +57,13 @@ def external_sources(benchmark_dir: Path):
 
 def load_datasets(benchmark_dir: Path):
     datasets = []
-    for timepoint in ("T0", "T1", "T2"):
+    for timepoint in ("pulse_1", "pulse_2", "end_point"):
         path = PROJECT_DIR / "essentiality_Pergamon" / f"lib_WT_{timepoint}" / "lib_WT.foldchange"
         columns = [f"WT_rep{rep}_{timepoint}" for rep in (1, 2)]
         guides = pd.read_csv(path, sep="\t", usecols=["GENE", *columns])
         guide_lfc = guides[columns].mean(axis=1, skipna=False)
         gene_lfc = guide_lfc[np.isfinite(guide_lfc)].groupby(guides["GENE"]).mean()
-        datasets.append((f"Pergamon\n{timepoint}", "Pergamon", path,
+        datasets.append((f"Pergamon\n{TIMEPOINT_LABELS[timepoint]}", "Pergamon", path,
                          "Mean guide and replicate log2 fold change", finite_values(gene_lfc, path)))
 
     for label, study, path, sep, column in external_sources(benchmark_dir):
