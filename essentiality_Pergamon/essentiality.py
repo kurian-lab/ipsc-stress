@@ -22,6 +22,7 @@ CONTROLS = {
     "luciferase",
 }
 FDR_THRESHOLD = 0.1
+LFC_THRESHOLD = -3
 ESSENTIAL_COLOR = "#8c78b8"
 NON_ESSENTIAL_COLOR = "#6da9b9"
 CONTROL_COLOR = "#c8d3da"
@@ -108,13 +109,17 @@ def fdr_bf_threshold(table: pd.DataFrame) -> float:
     return float(eligible.min())
 
 
+def both_guides_depleted(points: pd.DataFrame) -> pd.Series:
+    return points["Guide 1"].le(LFC_THRESHOLD) & points["Guide 2"].le(LFC_THRESHOLD)
+
+
 def save_gene_lists(
     table: pd.DataFrame,
     points: pd.DataFrame,
     fdr_output: Path,
     both_depleted_output: Path,
 ) -> None:
-    """Save FDR hits and FDR hits with both guide LFCs below -4."""
+    """Save FDR hits and the subset where both guides meet the LFC cutoff."""
     fdr_hits = table.loc[
         table["FDR"] <= FDR_THRESHOLD,
         ["Gene", "BF", "Precision", "FDR"],
@@ -127,9 +132,7 @@ def save_gene_lists(
         how="inner",
     )
     both_depleted = point_values.loc[
-        (point_values["FDR"] <= FDR_THRESHOLD)
-        & (point_values["Guide 1"] < -4)
-        & (point_values["Guide 2"] < -4),
+        (point_values["FDR"] <= FDR_THRESHOLD) & both_guides_depleted(point_values),
         ["Gene", "BF", "Precision", "FDR", "Guide 1", "Guide 2"],
     ]
     both_depleted.to_csv(both_depleted_output, sep="\t", index=False)
@@ -222,14 +225,14 @@ def plot_guide_concordance(
     fdr = table.set_index("Gene")["FDR"]
     points = points[points["Gene"].isin(fdr.index)].copy()
     points["FDR"] = points["Gene"].map(fdr)
-    orange_mask = (
-        (points["FDR"] <= FDR_THRESHOLD)
-        & ((points["Guide 1"] > -4) | (points["Guide 2"] > -4))
-    )
+    fdr_hits = points["FDR"] <= FDR_THRESHOLD
+    depleted = both_guides_depleted(points)
+    orange_mask = fdr_hits & ~depleted
+    high_mask = fdr_hits & depleted
     categories = [
         ("Non significant", points["FDR"] > FDR_THRESHOLD, CONTROL_COLOR),
-        (f"FDR <= {FDR_THRESHOLD} and at least one LFC > -4", orange_mask, ORANGE_HIT_COLOR),
-        (f"FDR <= {FDR_THRESHOLD}, both guides depleted", (points["FDR"] <= FDR_THRESHOLD) & ~orange_mask, HIGH_HIT_COLOR),
+        (f"FDR <= {FDR_THRESHOLD}, not both LFCs <= {LFC_THRESHOLD}", orange_mask, ORANGE_HIT_COLOR),
+        (f"FDR <= {FDR_THRESHOLD}, both LFCs <= {LFC_THRESHOLD}", high_mask, HIGH_HIT_COLOR),
     ]
     for _, mask, color in categories:
         axis.scatter(
@@ -277,7 +280,7 @@ def plot_guide_concordance(
             [
                 int((table["FDR"] > FDR_THRESHOLD).sum()),
                 int(orange_mask.sum()),
-                int((points["FDR"] <= FDR_THRESHOLD).sum() - orange_mask.sum()),
+                int(high_mask.sum()),
             ],
         )
     ]

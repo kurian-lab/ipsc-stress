@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.patches import Circle, Patch, PathPatch, Rectangle
+from matplotlib.patches import Circle, PathPatch, Rectangle
 from matplotlib.path import Path as PlotPath
 import numpy as np
 import pandas as pd
@@ -145,13 +145,14 @@ def plot_essentiality_distributions(
 
     Average the two replicates per guide, then average guides per gene.
     Match by gene symbol and normalize each KDE independently. Group priority
-    is essential reference, Alexandria neg|lfc < 0, nonessential reference, other.
+    is essential reference, nonessential reference, Alexandria neg|lfc < 0, other.
     Orange curves show Pergamon LFCs, not Alexandria LFCs; no FDR filter is used.
-    The pulse_1-only CSV also includes raw read counts averaged across guides
-    and the two WT replicates for each timepoint.
+    For each adjacent pair, export genes that pass the first cutoff but not
+    the second. The CSVs include raw read counts averaged across guides and
+    the two WT replicates for each timepoint in the pair.
     """
     essential_genes = read_reference_ids(essential_path)
-    nonessential_genes = read_reference_ids(non_essential_path)
+    nonessential_genes = read_reference_ids(non_essential_path) - essential_genes
     alexandria = pd.read_csv(
         alexandria_path, sep="\t", usecols=["id", "neg|lfc"], dtype={"id": "string"}
     )
@@ -160,12 +161,15 @@ def plot_essentiality_distributions(
         raise ValueError(f"{alexandria_path}: gene symbols and finite neg|lfc values are required")
     alexandria_negative = set(
         alexandria.loc[alexandria["neg|lfc"] < 0, "id"].str.strip()
-    ) - essential_genes
-    nonessential_genes = nonessential_genes - essential_genes - alexandria_negative
+    ) - essential_genes - nonessential_genes
     reference_sets = (
         ("Essential (CEGv2)", essential_genes, ESSENTIAL_COLOR),
         ("Nonessential (NEGv1)", nonessential_genes, NON_ESSENTIAL_COLOR),
-        ("Alexandria LFC < 0 (excluding CEGv2)", alexandria_negative, ALEXANDRIA_NEGATIVE_COLOR),
+        (
+            "Alexandria LFC < 0 (excluding CEGv2 and NEGv1)",
+            alexandria_negative,
+            ALEXANDRIA_NEGATIVE_COLOR,
+        ),
     )
     reference_genes = essential_genes | nonessential_genes | alexandria_negative
     # Validate all distributions before creating the figure.
@@ -207,15 +211,18 @@ def plot_essentiality_distributions(
         threshold_count = len(threshold_genes[timepoint])
         distributions.append((timepoint, title, groups, threshold_count))
 
-    figure = plt.figure(figsize=(15, 17), constrained_layout=True)
-    grid = figure.add_gridspec(4, 6, height_ratios=(1.3, 0.35, 1, 1.3))
-    axes = [figure.add_subplot(grid[0, :2])]
+    figure = plt.figure(figsize=(21, 17), constrained_layout=True)
+    grid = figure.add_gridspec(4, 6, height_ratios=(0.35, 1.3, 1, 1.3))
+    axes = [figure.add_subplot(grid[1, :2])]
     axes.extend(
-        figure.add_subplot(grid[0, start:start + 2], sharex=axes[0], sharey=axes[0])
+        figure.add_subplot(grid[1, start:start + 2], sharex=axes[0], sharey=axes[0])
         for start in (2, 4)
     )
-    for panel_index, (axis, (timepoint, title, groups, threshold_count)) in enumerate(zip(axes, distributions)):
+    for panel_index, (axis, distribution) in enumerate(zip(axes, distributions)):
+        timepoint, title, groups, threshold_count = distribution
+        cutoff = lfc_thresholds[timepoint]
         for label, color, values in groups:
+            cutoff_count = int(values.le(cutoff).sum())
             sns.kdeplot(
                 x=values,
                 ax=axis,
@@ -223,35 +230,25 @@ def plot_essentiality_distributions(
                 fill=True,
                 alpha=0.25,
                 linewidth=1.6,
-                label=f"{label} (n={len(values):,})",
+                label=f"{label} ({cutoff_count:,} / {len(values):,})",
                 cut=0,
             )
         axis.axvline(0, color="grey", linestyle="--", linewidth=0.8)
-        axis.axvline(lfc_thresholds[timepoint], color="grey", linestyle="--", linewidth=2.5)
-        axis.set_title(
-            f"{title}\nLFC ≤ {lfc_thresholds[timepoint]}: {threshold_count:,} unique genes"
-        )
+        axis.axvline(cutoff, color="grey", linestyle="--", linewidth=2.5)
+        axis.set_title(f"{title}\nLFC ≤ {cutoff}: {threshold_count:,} unique genes")
         axis.set_xlabel("Gene log2 fold change")
         axis.set_ylabel("Density")
-        legend_axis = figure.add_subplot(grid[1, panel_index * 2:(panel_index + 1) * 2])
+        legend_axis = figure.add_subplot(grid[0, panel_index * 2:(panel_index + 1) * 2])
         legend_axis.axis("off")
         handles, labels = axis.get_legend_handles_labels()
-        legend_axis.legend(handles, labels, frameon=False, fontsize=8, loc="center")
-        axis.legend(
-            handles=[
-                Patch(
-                    facecolor=color, alpha=0.6,
-                    label=f"{label} (n={int((values <= lfc_thresholds[timepoint]).sum()):,})",
-                )
-                for label, color, values in groups
-            ],
-            title=f"Genes with LFC ≤ {lfc_thresholds[timepoint]}",
-            loc="upper left", frameon=False, fontsize=7, title_fontsize=8,
-            handlelength=1, labelspacing=0.3,
+        legend_axis.legend(
+            handles, labels, title=f"Genes with LFC ≤ {cutoff} / total genes",
+            loc="center", frameon=False, fontsize=9,
         )
         axis.spines["top"].set_visible(False)
         axis.spines["right"].set_visible(False)
-    for column, (first, second) in enumerate((("pulse_1", "pulse_2"), ("pulse_2", "end_point"))):
+    comparisons = (("pulse_1", "pulse_2"), ("pulse_2", "end_point"))
+    for column, (first, second) in enumerate(comparisons):
         axis = figure.add_subplot(grid[2, column * 3:(column + 1) * 3])
         plot_gene_overlap(
             axis, threshold_genes[first], threshold_genes[second],
@@ -265,20 +262,9 @@ def plot_essentiality_distributions(
     figure.suptitle("Pergamon: reference and Alexandria-negative gene distributions — pulse_1, pulse_2, end_point")
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    first_only = sorted(threshold_genes["pulse_1"] - threshold_genes["pulse_2"])
-    first_only_means = pd.concat(
-        [gene_means[time].rename(f"{time}_mean_LFC") for time in ("pulse_1", "pulse_2")],
-        axis=1,
-    ).reindex(first_only)
-    first_only_means["pulse_2_minus_pulse_1_LFC"] = (
-        first_only_means["pulse_2_mean_LFC"] - first_only_means["pulse_1_mean_LFC"]
-    )
-    first_only_means = first_only_means.sort_values(
-        "pulse_2_minus_pulse_1_LFC", ascending=False, kind="stable"
-    )
     read_columns = [
         f"WT_rep{replicate}_{time}"
-        for time in ("pulse_1", "pulse_2") for replicate in (1, 2)
+        for time in gene_means for replicate in (1, 2)
     ]
     raw_counts = pd.read_csv(raw_counts_path, sep="\t", usecols=["Gene", *read_columns])
     raw_counts["Gene"] = raw_counts["Gene"].astype("string").str.strip()
@@ -288,15 +274,28 @@ def plot_essentiality_distributions(
     ).any().any():
         raise ValueError(f"{raw_counts_path}: raw read counts must be finite and nonnegative")
     gene_reads = raw_counts.groupby("Gene")[read_columns].mean()
-    for time in ("pulse_1", "pulse_2"):
-        mean_reads = gene_reads[[f"WT_rep1_{time}", f"WT_rep2_{time}"]].mean(axis=1)
-        first_only_means[f"{time}_mean_reads"] = mean_reads.reindex(first_only_means.index)
-        if first_only_means[f"{time}_mean_reads"].isna().any():
-            raise ValueError(f"{raw_counts_path}: missing raw counts for exported genes at {time}")
-    first_only_means.index.name = "GENE"
-    csv_path = output_path.parent / "pulse_1_only_vs_pulse_2_gene_foldchanges.csv"
-    first_only_means.to_csv(csv_path)
-    print(f"Saved {len(first_only_means):,} pulse_1-only genes to {csv_path}")
+    for first, second in comparisons:
+        first_only = sorted(threshold_genes[first] - threshold_genes[second])
+        first_only_means = pd.concat(
+            [gene_means[time].rename(f"{time}_mean_LFC") for time in (first, second)],
+            axis=1,
+        ).reindex(first_only)
+        difference_column = f"{second}_minus_{first}_LFC"
+        first_only_means[difference_column] = (
+            first_only_means[f"{second}_mean_LFC"] - first_only_means[f"{first}_mean_LFC"]
+        )
+        first_only_means = first_only_means.sort_values(
+            difference_column, ascending=False, kind="stable"
+        )
+        for time in (first, second):
+            mean_reads = gene_reads[[f"WT_rep1_{time}", f"WT_rep2_{time}"]].mean(axis=1)
+            first_only_means[f"{time}_mean_reads"] = mean_reads.reindex(first_only_means.index)
+            if first_only_means[f"{time}_mean_reads"].isna().any():
+                raise ValueError(f"{raw_counts_path}: missing raw counts for exported genes at {time}")
+        first_only_means.index.name = "GENE"
+        csv_path = output_path.parent / f"{first}_only_vs_{second}_gene_foldchanges.csv"
+        first_only_means.to_csv(csv_path)
+        print(f"Saved {len(first_only_means):,} {first}-only genes to {csv_path}")
     figure.savefig(output_path, dpi=150, bbox_inches="tight")
     plt.close(figure)
     return output_path
