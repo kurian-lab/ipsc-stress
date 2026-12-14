@@ -13,6 +13,7 @@ OUTPUT_DIR = Path(__file__).resolve().parent / "output"
 COMPARISONS = (("pulse_2", "pulse_1"), ("end_point", "pulse_1"), ("end_point", "pulse_2"))
 TIMEPOINT_LABELS = {"pulse_1": "pulse_1", "pulse_2": "pulse_2", "end_point": "end_point"}
 LFC_THRESHOLD = -3.0
+DEFAULT_LABELS = 5
 
 
 def load_comparison(input_dir: Path, later: str, earlier: str) -> pd.DataFrame:
@@ -38,7 +39,30 @@ def load_comparison(input_dir: Path, later: str, earlier: str) -> pd.DataFrame:
     return results
 
 
-def plot_volcano(input_dir: Path, output_path: Path, labels_per_comparison: int = 10) -> None:
+def draw_gene_labels(axis, labels) -> None:
+    if not labels:
+        return
+
+    # Reserve the left fifth of the axes for text, separate from the data points.
+    left, right = axis.get_xlim()
+    axis.set_xlim(left - (right - left) / 4, right)
+    axis.figure.set_size_inches(12, max(7, 1.5 + 0.19 * len(labels)))
+
+    ordered = sorted(labels, key=lambda label: (label[1], label[0], label[2]))
+    if len(ordered) == 1:
+        bottom, top = axis.get_ylim()
+        positions = [np.clip((ordered[0][1] - bottom) / (top - bottom), 0.04, 0.96)]
+    else:
+        positions = np.linspace(0.04, 0.96, len(ordered))
+    for (x, y, gene, color), position in zip(ordered, positions):
+        axis.annotate(
+            gene, xy=(x, y), xytext=(0.02, position), textcoords="axes fraction",
+            ha="left", va="center", fontsize=8, color=color, zorder=5,
+            arrowprops={"arrowstyle": "-", "color": color, "lw": 0.6},
+        )
+
+
+def plot_volcano(input_dir: Path, output_path: Path, labels_per_comparison: int = DEFAULT_LABELS) -> None:
     if labels_per_comparison < 0:
         raise ValueError("Number of labels must be nonnegative")
 
@@ -49,6 +73,7 @@ def plot_volcano(input_dir: Path, output_path: Path, labels_per_comparison: int 
 
     figure, axis = plt.subplots(figsize=(10, 7), constrained_layout=True)
     try:
+        gene_labels = []
         for (later, earlier), table, color in zip(COMPARISONS, tables, ("C0", "C1", "C2")):
             y = -np.log10(table["FDR"].clip(lower=floor))
             hits = table["Mean LFC"].le(LFC_THRESHOLD)
@@ -65,16 +90,10 @@ def plot_volcano(input_dir: Path, output_path: Path, labels_per_comparison: int 
                 ),
             )
             ranked = table.loc[hits].sort_values(["FDR", "Mean LFC", "GENE"])
-            for offset, (index, gene) in enumerate(ranked.head(labels_per_comparison).iterrows()):
-                axis.annotate(
-                    gene["GENE"],
-                    (gene["Mean LFC"], y.at[index]),
-                    xytext=(-12, 12 + offset * 14),
-                    textcoords="offset points",
-                    ha="right",
-                    fontsize=8,
-                    arrowprops={"arrowstyle": "-", "color": color, "lw": 0.6},
-                )
+            gene_labels.extend(
+                (gene["Mean LFC"], y.at[index], gene["GENE"], color)
+                for index, gene in ranked.head(labels_per_comparison).iterrows()
+            )
 
         axis.axvline(0, color="0.5", linestyle=":", linewidth=0.8)
         axis.axvline(LFC_THRESHOLD, color="0.5", linestyle="--", linewidth=0.8)
@@ -87,7 +106,9 @@ def plot_volcano(input_dir: Path, output_path: Path, labels_per_comparison: int 
         )
         axis.margins(x=0.15, y=0.25)
         axis.set_ylim(bottom=-0.05)
-        axis.legend(title=f"Comparison (gray: LFC > {LFC_THRESHOLD:g})", frameon=False)
+        draw_gene_labels(axis, gene_labels)
+        axis.legend(title=f"Comparison (gray: LFC > {LFC_THRESHOLD:g})",
+                    loc="upper right", frameon=False)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         figure.savefig(output_path, dpi=150)
     finally:
@@ -100,8 +121,8 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=OUTPUT_DIR / "WT_all_volcano.png")
 
     parser.add_argument(
-        "--labels", type=int, default=10,
-        help="Maximum labels per comparison among genes meeting the LFC cutoff (0 disables labels)",
+        "--labels", type=int, default=DEFAULT_LABELS,
+        help="Maximum labels per comparison among genes meeting the LFC cutoff (default: %(default)s; 0 disables labels)",
     )
     args = parser.parse_args()
     plot_volcano(args.input_dir, args.output, args.labels)
