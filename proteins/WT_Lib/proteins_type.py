@@ -15,7 +15,7 @@ import pandas as pd
 
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent))
-from comparison_labels import timepoint_label
+from comparison_labels import draw_hit_labels, timepoint_label
 
 PROTEIN_TYPE_FILES = {
     "Translation factors + regulators": "lists_Translationfactors+regulators.csv",
@@ -29,6 +29,14 @@ LIST_DIR = Path("/work/fuchs/agmisc/martinez/crispr_ipsc/lists")
 
 TIMEPOINTS = ("pulse_1", "pulse_2", "end_point")
 DEFAULT_FDR = 0.1
+CONTROLS = {
+    "CONTROL_C_AAVS1",
+    "SuperCutter",
+    "LacZ",
+    "Non-Targeting-Control",
+    "EGFP",
+    "luciferase",
+}
 DOT_STYLES = (
     ("Significant", "#e41a1c", "BAGEL FDR ≤ {cutoff:g}"),
     ("Not significant", "#666666", "BAGEL FDR > {cutoff:g}"),
@@ -63,29 +71,34 @@ def summarize_foldchanges(foldchange_dir: Path, groups, fdr_threshold: float = D
     for timepoint in TIMEPOINTS:
         path = foldchange_dir / f"lib_WT_{timepoint}" / "lib_WT_hgnc.foldchange"
         replicates = [f"WT_rep{rep}_{timepoint}" for rep in (1, 2)]
-        guides = pd.read_csv(path, sep="\t", usecols=["HGNC_ID", *replicates])
+        guides = pd.read_csv(path, sep="\t", usecols=["GENE", "HGNC_ID", *replicates])
+        guides = guides.loc[~guides["GENE"].str.strip().isin(CONTROLS)]
         changes = guides[replicates]
         if guides.empty or not np.isfinite(changes.to_numpy(dtype=float)).all():
             raise ValueError(f"{path}: expected finite fold changes for both WT replicates")
         # Average guides and replicates before giving each matched gene one vote.
         gene_lfc = changes.mean(axis=1).groupby(guides["HGNC_ID"].str.strip()).mean()
-        pr = pd.read_csv(path.with_name("lib_WT_pr_hgnc"), sep="\t", usecols=["HGNC_ID", "FDR"])
-        pr = pr.dropna(subset=["HGNC_ID"]).copy()
+        pr = pd.read_csv(path.with_name("lib_WT_pr_hgnc"), sep="\t", usecols=["Gene", "HGNC_ID", "FDR"])
+        pr = pr.loc[~pr["Gene"].str.strip().isin(CONTROLS)].dropna(subset=["HGNC_ID"]).copy()
         pr["HGNC_ID"] = pr["HGNC_ID"].str.strip()
         # Do not assign a potentially unrelated BAGEL result to ambiguous IDs.
         ambiguous = pr["HGNC_ID"].duplicated(keep=False)
         ambiguous_ids = pr.loc[ambiguous, "HGNC_ID"]
-        fdr_by_id = pr.loc[~ambiguous].set_index("HGNC_ID")["FDR"]
+        bagel_by_id = pr.loc[~ambiguous].set_index("HGNC_ID")
         for protein_type, names in groups.items():
             ids = names.index if names is not None else []
             matched = gene_lfc[gene_lfc.index.isin(ids)]
-            fdr = fdr_by_id.reindex(matched.index)
+            bagel = bagel_by_id.reindex(matched.index)
+            fdr = bagel["FDR"]
             status = np.where(matched.index.isin(ambiguous_ids), "Ambiguous", np.where(
                 fdr.isna(), "Unavailable", np.where(
                     fdr <= fdr_threshold, "Significant", "Not significant"
                 )
             ))
-            distributions[timepoint, protein_type] = (matched.to_numpy(), status)
+            candidates = bagel.assign(LFC=matched).loc[status == "Significant"].dropna(subset=["Gene"])
+            top = candidates.sort_values(["FDR", "LFC", "Gene"]).head(5)
+            hit_labels = list(zip(matched.index.get_indexer(top.index), top["Gene"]))
+            distributions[timepoint, protein_type] = (matched.to_numpy(), status, hit_labels)
             if names is not None:
                 annotations.append(pd.DataFrame({
                     "Timepoint": timepoint,
@@ -111,7 +124,7 @@ def summarize_foldchanges(foldchange_dir: Path, groups, fdr_threshold: float = D
     return pd.DataFrame(rows), distributions, proteins
 
 
-def draw_distribution(axis, x, values, statuses, rng) -> None:
+def draw_distribution(axis, x, values, statuses, rng) -> np.ndarray:
     bands = ((3.125, 0.12), (6.25, 0.22), (12.5, 0.38), (25, 0.56))
     for tail, width in bands:
         if tail != 25 and len(values) * tail / 100 < 1:
@@ -124,14 +137,15 @@ def draw_distribution(axis, x, values, statuses, rng) -> None:
         mask = statuses == status
         axis.scatter(jitter[mask], values[mask], s=10, color=color, alpha=0.55,
                      linewidths=0, zorder=4 if status == "Significant" else 3)
+    return jitter
 
 
 def save_plots(
     summary: pd.DataFrame, distributions, output_dir: Path, fdr_threshold: float = DEFAULT_FDR,
-    *, group_column: str = "Protein type",
+    *, group_column: str = "Protein type", label_hits: bool = False,
 ) -> None:
     hit_column = f"FDR <= {fdr_threshold:g}"
-    values = np.concatenate([values for values, _ in distributions.values()])
+    values = np.concatenate([values for values, _, _ in distributions.values()])
     if not values.size:
         raise ValueError("No protein-list HGNC IDs matched the fold-change tables")
     lower = min(0, values.min() * 1.07)
@@ -149,12 +163,18 @@ def save_plots(
             axis.grid(axis="y", color="#e4e9ec", linewidth=0.8)
             axis.axhline(0, color="0.55", linestyle="--", linewidth=0.8, zorder=2)
             labels = []
+            label_anchors = {}
             for i, row in enumerate(data.to_dict("records")):
                 group = row[group_column]
                 protein_type = group.replace(" + ", " +\n")
                 if available[i]:
-                    values, statuses = distributions[timepoint, group]
-                    draw_distribution(axis, i, values, statuses, rng)
+                    values, statuses, hit_labels = distributions[timepoint, group]
+                    jitter = draw_distribution(axis, i, values, statuses, rng)
+                    if label_hits and hit_labels:
+                        label_anchors[i] = [
+                            (jitter[index], values[index], gene, DOT_STYLES[0][1])
+                            for index, gene in hit_labels
+                        ]
                     labels.append(
                         f"{protein_type}\nTotal: {len(values):,}\n"
                         f"FDR ≤ {fdr_threshold:g}: {row[hit_column]:,}"
@@ -166,6 +186,7 @@ def save_plots(
             axis.set_xticklabels(labels, fontsize=9)
             axis.set_xlim(-0.5, len(x) - 0.5)
             axis.set_ylim(lower, upper)
+            draw_hit_labels(axis, label_anchors)
             axis.set(
                 title=f"WT {timepoint_label(timepoint)}: fold-change distributions by {group_column.lower()}\n"
                       "One dot per matched gene in each category",
@@ -219,7 +240,7 @@ if __name__ == "__main__":
     groups = load_protein_types(args.list_dir)
     summary, distributions, proteins = summarize_foldchanges(args.foldchange_dir, groups, args.fdr)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    save_plots(summary, distributions, args.output_dir, args.fdr)
+    save_plots(summary, distributions, args.output_dir, args.fdr, label_hits=True)
     summary.to_csv(args.output_dir / "protein_type_foldchange.tsv", sep="\t", index=False, na_rep="NA")
     for timepoint in TIMEPOINTS:
         proteins.loc[proteins["Timepoint"] == timepoint].to_csv(

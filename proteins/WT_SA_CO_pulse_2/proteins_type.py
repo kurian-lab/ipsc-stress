@@ -19,6 +19,14 @@ from comparison_labels import draw_hit_labels, timepoint_label, top_hit_indices
 LIST_DIR = Path("/work/fuchs/agmisc/martinez/crispr_ipsc/lists")
 
 DEFAULT_FDR = 0.2
+CONTROLS = {
+    "CONTROL_C_AAVS1",
+    "SuperCutter",
+    "LacZ",
+    "Non-Targeting-Control",
+    "EGFP",
+    "luciferase",
+}
 PROJECT_DIR = BASE.parents[1]
 INPUT_DIR = PROJECT_DIR / "stress_Pergamon" / "pulse_2"
 MAPPING_PATH = PROJECT_DIR / "processed_Pergamon" / "all_guidecounts_hgnc.tsv"
@@ -43,6 +51,7 @@ def load_comparison(input_dir: Path, comparison: str, mapping: pd.DataFrame) -> 
         raise ValueError(f"{prefix}: expected gene names and finite fold changes")
     gene_lfc = replicate_lfc.mean(axis=1).groupby(guides["GENE"]).mean().rename(LFC)
     scores = pd.read_csv(f"{prefix}_drugz.tsv", sep="\t", usecols=["GENE", "fdr_synth", "fdr_supp"])
+    mapping = mapping.loc[~mapping["GENE"].isin(CONTROLS)]
     genes = mapping.join(gene_lfc, on="GENE").dropna(subset=[LFC])
     genes = genes.merge(scores, on="GENE", how="left", validate="one_to_one")
     genes[FDR] = np.select(

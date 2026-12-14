@@ -10,19 +10,27 @@ import pandas as pd
 
 from volcano_plot import BASE, COMPARISONS, load_comparison
 
-
+CONTROLS = {
+    "CONTROL_C_AAVS1",
+    "SuperCutter",
+    "LacZ",
+    "Non-Targeting-Control",
+    "EGFP",
+    "luciferase",
+}
 OUTPUT_PATH = BASE / "pulse_2_combined_volcano.png"
+DEFAULT_LFC_THRESHOLD = 3.0
 STYLES = (("C0", "o"), ("C1", "^"), ("C2", "D"))
 
 
 def plot_combined(
     input_dir: Path = BASE,
     output_path: Path = OUTPUT_PATH,
-    fdr_threshold: float = 0.2,
+    lfc_threshold: float = DEFAULT_LFC_THRESHOLD,
     labels_per_direction: int = 3,
 ) -> Path:
-    if not 0 < fdr_threshold < 1:
-        raise ValueError("FDR threshold must be between zero and one")
+    if not np.isfinite(lfc_threshold) or lfc_threshold <= 0:
+        raise ValueError("LFC threshold must be finite and positive")
     if labels_per_direction < 0:
         raise ValueError("Number of labels must be nonnegative")
 
@@ -33,19 +41,19 @@ def plot_combined(
         )
         for _, directory, _, _ in COMPARISONS
     ]
+    tables = [table.loc[~table["GENE"].isin(CONTROLS)] for table in tables]
     fdrs = pd.concat([table["FDR"] for table in tables])
     positive_fdr = fdrs[fdrs > 0]
-    floor = min(fdr_threshold / 10, positive_fdr.min()) if not positive_fdr.empty else fdr_threshold / 10
-    threshold_y = -np.log10(fdr_threshold)
+    floor = positive_fdr.min() if not positive_fdr.empty else np.finfo(float).tiny
 
     figure, axis = plt.subplots(figsize=(11, 7), constrained_layout=True)
     try:
         label_offsets = {True: 0, False: 0}
-        for (comparison, _, control, treatment), table, (color, marker) in zip(
+        for (comparison, _, _, _), table, (color, marker) in zip(
             COMPARISONS, tables, STYLES
         ):
             y = -np.log10(table["FDR"].clip(lower=floor))
-            hits = (table["FDR"] <= fdr_threshold) & (table["Mean LFC"] != 0)
+            hits = table["Mean LFC"].abs().ge(lfc_threshold)
             axis.scatter(
                 table.loc[~hits, "Mean LFC"], y[~hits],
                 s=7, color="0.5", alpha=0.15, linewidths=0, rasterized=True, zorder=1,
@@ -53,7 +61,7 @@ def plot_combined(
             axis.scatter(
                 table.loc[hits, "Mean LFC"], y[hits],
                 s=30, color=color, marker=marker, alpha=0.85, linewidths=0, zorder=3,
-                label=f"{comparison} ({treatment}/{control}, {hits.sum():,} hits)",
+                label=comparison,
             )
             for left, side in ((True, table["Mean LFC"] < 0), (False, table["Mean LFC"] > 0)):
                 ranked = table.loc[hits & side].assign(
@@ -69,10 +77,11 @@ def plot_combined(
                     )
                     label_offsets[left] += 1
 
-        axis.axvline(0, color="0.5", linestyle="--", linewidth=0.8)
-        axis.axhline(threshold_y, color="0.5", linestyle="--", linewidth=0.8)
-        axis.text(0.02, threshold_y, f"FDR = {fdr_threshold:g}",
-                  transform=axis.get_yaxis_transform(), va="bottom")
+        axis.axvline(0, color="0.5", linestyle=":", linewidth=0.8)
+        for cutoff in (-lfc_threshold, lfc_threshold):
+            axis.axvline(cutoff, color="0.5", linestyle="--", linewidth=0.8)
+            axis.text(cutoff, 0.98, f"LFC = {cutoff:g}", transform=axis.get_xaxis_transform(),
+                      ha="center", va="top", fontsize=8)
         axis.set(
             title="DrugZ: pulse_2 comparison overlay",
             xlabel="Mean gene log₂ fold change (treatment / control)",
@@ -81,7 +90,7 @@ def plot_combined(
         axis.margins(x=0.2, y=0.28)
         axis.set_ylim(bottom=-0.05)
         axis.legend(
-            title="Comparison (gray: not significant)", frameon=False,
+            title="Comparison", frameon=False,
             loc="upper left", bbox_to_anchor=(1.02, 1), borderaxespad=0,
         )
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -95,8 +104,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, default=BASE)
     parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
-    parser.add_argument("--fdr", type=float, default=0.2)
+    parser.add_argument("--lfc", type=float, default=DEFAULT_LFC_THRESHOLD,
+                        help="Absolute LFC cutoff for highlighting genes (default: %(default)g)")
     parser.add_argument("--labels", type=int, default=3,
                         help="Maximum labels per direction and comparison (0 disables labels)")
     args = parser.parse_args()
-    print(f"Saved volcano plot to {plot_combined(args.input_dir, args.output, args.fdr, args.labels)}")
+    print(f"Saved volcano plot to {plot_combined(args.input_dir, args.output, args.lfc, args.labels)}")
