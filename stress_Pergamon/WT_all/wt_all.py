@@ -84,10 +84,7 @@ def plot_volcano(input_dir: Path, output_path: Path, labels_per_comparison: int 
             axis.scatter(
                 table.loc[hits, "Mean LFC"], y[hits],
                 s=28, color=color, alpha=0.9, linewidths=0, zorder=3,
-                label=(
-                    f"{TIMEPOINT_LABELS[later]} vs {TIMEPOINT_LABELS[earlier]} "
-                    f"({hits.sum():,} genes meet cutoff)"
-                ),
+                label=f"{TIMEPOINT_LABELS[later]} vs {TIMEPOINT_LABELS[earlier]}",
             )
             ranked = table.loc[hits].sort_values(["FDR", "Mean LFC", "GENE"])
             gene_labels.extend(
@@ -107,8 +104,7 @@ def plot_volcano(input_dir: Path, output_path: Path, labels_per_comparison: int 
         axis.margins(x=0.15, y=0.25)
         axis.set_ylim(bottom=-0.05)
         draw_gene_labels(axis, gene_labels)
-        axis.legend(title=f"Comparison (gray: LFC > {LFC_THRESHOLD:g})",
-                    loc="upper right", frameon=False)
+        axis.legend(loc="upper right", frameon=False)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         figure.savefig(output_path, dpi=150)
     finally:
