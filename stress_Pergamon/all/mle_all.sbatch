@@ -15,8 +15,8 @@ source "$HOME/anaconda3/etc/profile.d/conda.sh"
 
 conda activate reco38
 
-# Submit from the repository root, or set PROJECT_DIR to the repository path.
-project_dir=${PROJECT_DIR:-${SLURM_SUBMIT_DIR:-$PWD}}
+project_dir="/home/fuchs/agmisc/martinez/ipsc-stress"
+
 analysis_dir="$project_dir/stress_Pergamon/all"
 design="$analysis_dir/design_matrix.tsv"
 source_counts="$project_dir/processed_Pergamon/all_guidecounts_hgnc.tsv"
@@ -28,6 +28,13 @@ if [[ $# -gt 1 || ( $# -eq 1 && $1 != --prepare-only ) ]]; then
     echo "Usage: $0 [--prepare-only]" >&2
     exit 2
 fi
+
+for input_file in "$design" "$source_counts"; do
+    if [[ ! -f "$input_file" ]]; then
+        echo "Input file not found: $input_file. Check PROJECT_DIR." >&2
+        exit 1
+    fi
+done
 
 mkdir -p "$output_dir"
 # MAGeCK expects guide and gene first, then only numeric sample columns.
